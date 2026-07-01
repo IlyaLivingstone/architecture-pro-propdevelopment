@@ -1,0 +1,27 @@
+@startuml C4_Context
+!include C4-PlantUML/C4_Context.puml
+
+title Диаграмма контекста — подсистема «Умный дом» PropDevelopment
+
+Person(owner, "Собственник", "Житель ЖК, управляет доступом в дом и на парковку через мобильное приложение")
+Person(guest, "Гость", "Посетитель, которому собственник выдал временный доступ")
+
+System_Ext(partner_platform, "Платформа партнёра «Умный дом»", "Внешняя SaaS-платформа: управление домофонами и шлагбаумами, биометрия, распознавание номеров")
+
+System_Ext(intercom, "Интеллектуальный домофон", "Биометрическая идентификация, удалённое открытие подъезда")
+System_Ext(barrier, "Интеллектуальный шлагбаум", "Распознавание госномеров, управление въездом на парковку")
+
+System(mobile_app, "Мобильное приложение собственников", "Витрина сервисов PropDevelopment: ЖКУ, умный дом, уведомления")
+System(propdev, "PropDevelopment", "IT-ландшафт девелопера: CRM, сервисы собственников, интеграции с партнёрами")
+
+Rel(owner, mobile_app, "Открывает дверь, управляет доступом", "HTTPS")
+Rel(guest, intercom, "Проходит идентификацию", "Биометрия / PIN")
+Rel(guest, barrier, "Въезжает на парковку", "ГРЗ")
+
+Rel(mobile_app, propdev, "API-запросы", "HTTPS / REST")
+Rel(propdev, partner_platform, "Команды и синхронизация", "HTTPS / REST")
+Rel(partner_platform, intercom, "Управление устройством", "Проприетарный протокол")
+Rel(partner_platform, barrier, "Управление устройством", "Проприетарный протокол")
+Rel(partner_platform, propdev, "События доступа (webhook)", "HTTPS")
+
+@enduml
