@@ -1,0 +1,43 @@
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8scontainersecurity
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sContainerSecurity
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties: {}
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8scontainersecurity
+
+        violation[{"msg": msg}] {
+          container := input_containers[_]
+          not container.securityContext.runAsNonRoot
+          msg := sprintf("runAsNonRoot must be true: %v", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input_containers[_]
+          not container.securityContext.readOnlyRootFilesystem
+          msg := sprintf("readOnlyRootFilesystem must be true: %v", [container.name])
+        }
+
+        violation[{"msg": msg}] {
+          container := input_containers[_]
+          container.securityContext.runAsUser == 0
+          msg := sprintf("running as root (UID 0) is not allowed: %v", [container.name])
+        }
+
+        input_containers[c] {
+          c := input.review.object.spec.containers[_]
+        }
+
+        input_containers[c] {
+          c := input.review.object.spec.initContainers[_]
+        }

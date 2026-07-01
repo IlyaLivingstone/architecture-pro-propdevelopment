@@ -1,0 +1,54 @@
+@startuml C4_Container
+!include C4-PlantUML/C4_Container.puml
+
+title Доработанная диаграмма контейнеров PropDevelopment — подсистема «Умный дом»
+
+Person(owner, "Собственник", "Пользователь мобильного приложения")
+
+System_Boundary(propdev, "PropDevelopment") {
+
+    Container(mobile_app, "Витрина сервисов для собственников", "Mobile app (iOS, Android)", "Мобильное приложение: ЖКУ, умный дом, push-уведомления")
+
+    Container(tenant_core, "tenant-core-app", "Kotlin, Spring Boot", "Сервисы ЖКУ для собственников")
+    ContainerDb(tenant_db, "tenant-core-db", "PostgreSQL", "Данные услуг ЖКУ")
+
+    Container(crm, "CRM", "Kotlin, Spring Boot", "Данные собственников и объектов недвижимости")
+    ContainerDb(crm_db, "crm-tenant-db", "PostgreSQL", "БД CRM по собственникам")
+
+    Container(auth, "auth-service-1", "Keycloak", "Единая аутентификация собственников (OAuth 2.0 / OIDC)")
+    ContainerDb(auth_db, "auth-db-1", "PostgreSQL", "Учётные записи и сессии")
+
+    Container_Boundary(smart_home, "Подсистема «Умный дом»") {
+        Container(api_gw, "API Gateway (умный дом)", "Kong / NGINX", "Единая точка входа: TLS, rate limiting, проверка JWT, маршрутизация")
+        Container(sh_service, "smart-home-integration-app", "Kotlin, Spring Boot", "Оркестрация доступа: домофон, шлагбаум, гостевые пропуска, синхронизация с партнёром")
+        ContainerDb(sh_db, "smart-home-db", "PostgreSQL", "Шаблоны биометрии, номера авто, журнал событий доступа")
+        Container(audit, "audit-log-service", "Kotlin, Spring Boot", "Централизованный аудит операций умного дома")
+    }
+}
+
+System_Ext(partner, "Платформа партнёра «Умный дом»", "SaaS: домофоны, шлагбаумы, биометрия, ANPR")
+System_Ext(intercom, "Интеллектуальный домофон", "Биометрия, открытие двери")
+System_Ext(barrier, "Интеллектуальный шлагбаум", "Распознавание номеров")
+
+Rel(owner, mobile_app, "Управляет доступом", "HTTPS")
+Rel(mobile_app, auth, "Аутентификация", "OAuth 2.0 / OIDC")
+Rel(mobile_app, tenant_core, "Услуги ЖКУ", "HTTPS / REST")
+Rel(mobile_app, api_gw, "Команды умного дома", "HTTPS / REST + JWT")
+
+Rel(api_gw, auth, "Валидация токена", "OAuth 2.0 introspection / JWT")
+Rel(api_gw, sh_service, "Маршрутизация запросов", "HTTP (internal)")
+
+Rel(sh_service, sh_db, "Чтение/запись", "JDBC / TLS")
+Rel(sh_service, crm, "Проверка прав собственника", "HTTPS / REST")
+Rel(sh_service, partner, "Команды устройствам", "HTTPS / REST + OAuth 2.0 Client Credentials")
+Rel(sh_service, audit, "Запись событий", "HTTPS / REST")
+
+Rel(partner, api_gw, "Webhook: события доступа", "HTTPS + HMAC-подпись")
+Rel(partner, intercom, "Управление", "Проприетарный")
+Rel(partner, barrier, "Управление", "Проприетарный")
+
+Rel(tenant_core, tenant_db, "Данные ЖКУ", "JDBC")
+Rel(crm, crm_db, "Данные собственников", "JDBC")
+Rel(auth, auth_db, "Учётные записи", "JDBC")
+
+@enduml
